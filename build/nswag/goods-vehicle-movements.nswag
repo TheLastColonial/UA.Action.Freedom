@@ -1,5 +1,5 @@
 {
-  "runtime": "Net100",
+  "runtime": "Default",
   "defaultVariables": "SpecPath=generated/goods-vehicle-movements.preprocessed.json,JsonLibrary=SystemTextJson,OutFile=generated/GvmsClient.cs",
   "documentGenerator": {
     "fromDocument": {

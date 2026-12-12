@@ -1,5 +1,5 @@
 {
-  "runtime": "Net100",
+  "runtime": "Default",
   "defaultVariables": "SpecPath=../../docs/schemas/edi/API_BREXIT_ELO-1.2.0.yaml,JsonLibrary=SystemTextJson,OutFile=generated/EloClient.cs",
   "documentGenerator": {
     "fromDocument": {
