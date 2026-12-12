@@ -7,8 +7,8 @@
 # Build context is the repository root:
 #   docker build -f database/Dockerfile .
 
-ARG SQLPACKAGE_VERSION=170.5.96
-ARG GO_SQLCMD_VERSION=v1.10.0
+ARG SQLPACKAGE_VERSION=170.6.60
+ARG GO_SQLCMD_VERSION=v1.11.0
 
 # ---- build ----------------------------------------------------------------
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build

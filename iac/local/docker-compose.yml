@@ -37,7 +37,7 @@ services:
   # only port a developer needs to know. Managed WAF rules and Turnstile have no
   # local equivalent (docs/recommendations.md 4.6).
   edge:
-    image: traefik:v3.3
+    image: traefik:v3.8.2
     container_name: ${FREEDOM_PREFIX:-freedom}-edge
     restart: unless-stopped
     command:
@@ -255,7 +255,7 @@ services:
   # Azurite is the reference implementation of the Azure Storage APIs, so the SDK
   # calls the application makes here are the ones it will make in Azure.
   azurite:
-    image: mcr.microsoft.com/azure-storage/azurite:latest
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
     container_name: ${FREEDOM_PREFIX:-freedom}-azurite
     restart: unless-stopped
     command:
@@ -361,7 +361,7 @@ services:
   # Stands in for Microsoft Entra External ID. Keycloak speaks the same OpenID Connect
   # and issues roles as claims, so authorisation policies port across unchanged.
   keycloak:
-    image: quay.io/keycloak/keycloak:26.0
+    image: quay.io/keycloak/keycloak:26.8.2
     container_name: ${FREEDOM_PREFIX:-freedom}-keycloak
     restart: unless-stopped
     command: ["start-dev", "--http-port=8080"]
@@ -402,7 +402,7 @@ services:
   # plain JSON under wiremock/mappings and load at boot, so adding a scenario
   # needs no provisioning step and no script.
   wiremock:
-    image: wiremock/wiremock:3.9.2
+    image: wiremock/wiremock:3.13.2
     container_name: ${FREEDOM_PREFIX:-freedom}-wiremock
     restart: unless-stopped
     command: ["--global-response-templating", "--verbose", "--port", "8080"]
@@ -422,7 +422,7 @@ services:
   telemetry:
     # Pinned: dashboards and alert rules depend on the datasource uids and on how metric names are
     # mapped into Prometheus, both of which have moved between releases of this image.
-    image: grafana/otel-lgtm:0.32.0
+    image: grafana/otel-lgtm:0.43.0
     container_name: ${FREEDOM_PREFIX:-freedom}-telemetry
     restart: unless-stopped
     ports:
@@ -441,7 +441,7 @@ services:
   # Stands in for Azure Communication Services. Catches every message and shows it
   # in a web inbox; nothing leaves the machine.
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.35.0
     container_name: ${FREEDOM_PREFIX:-freedom}-mailpit
     restart: unless-stopped
     environment:
@@ -459,7 +459,7 @@ services:
   # Stands in for Azure Static Web Apps. Exists so the website -> API driver
   # application path (docs/recommendations.md 5.1) has somewhere to post from.
   website:
-    image: nginx:1.27-alpine
+    image: nginx:1.30-alpine
     container_name: ${FREEDOM_PREFIX:-freedom}-website
     restart: unless-stopped
     volumes:
