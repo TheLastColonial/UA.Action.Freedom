@@ -70,7 +70,8 @@ public sealed record DeleteBayCommand(int Id);
 public enum DeleteBayOutcome
 {
     Deleted,
-    NotFound
+    NotFound,
+    StillReferenced
 }
 
 public sealed class DeleteBayHandler(IBayRepository bays)
@@ -78,8 +79,14 @@ public sealed class DeleteBayHandler(IBayRepository bays)
 {
     public async Task<DeleteBayOutcome> HandleAsync(DeleteBayCommand command, CancellationToken cancellationToken)
     {
-        var deleted = await bays.DeleteAsync(command.Id, cancellationToken);
-        return deleted ? DeleteBayOutcome.Deleted : DeleteBayOutcome.NotFound;
+        var result = await bays.DeleteAsync(command.Id, cancellationToken);
+
+        return result switch
+        {
+            DeleteResult.Deleted => DeleteBayOutcome.Deleted,
+            DeleteResult.StillReferenced => DeleteBayOutcome.StillReferenced,
+            _ => DeleteBayOutcome.NotFound,
+        };
     }
 }
 

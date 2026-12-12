@@ -93,21 +93,6 @@ public sealed class ReceiverRepository(IDbConnectionFactory connectionFactory, I
         return affected > 0;
     }
 
-    public async Task<bool> DeleteAsync(Guid receiverRef, CancellationToken cancellationToken)
-    {
-        await using var connection = connectionFactory.Create();
-
-        // The foreign key from sensitive.ReceiverDetail refuses this while detail still exists,
-        // which is deliberate: it makes "delete the reference, keep the address" impossible.
-        // DeleteReceiverHandler clears the detail through the Ground Officer identity first.
-        var affected = await connection.ExecuteAsync(new CommandDefinition(
-            "DELETE FROM dbo.Receiver WHERE ReceiverRef = @receiverRef",
-            new { receiverRef },
-            cancellationToken: cancellationToken));
-
-        return affected > 0;
-    }
-
     public async Task<bool> SetStatusAsync(Guid receiverRef, ReceiverStatus status, CancellationToken cancellationToken)
     {
         await using var connection = connectionFactory.Create();

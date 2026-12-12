@@ -1,3 +1,4 @@
+using UA.Action.Freedom.Application.Abstractions;
 using UA.Action.Freedom.Application.Locations;
 
 namespace UA.Action.Freedom.Tests.Component;
@@ -53,6 +54,22 @@ internal sealed class InMemoryBayRepository : IBayRepository
         return Task.FromResult(true);
     }
 
-    public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken) =>
-        Task.FromResult(bays.Remove(id));
+    private readonly HashSet<int> stillNamed = [];
+
+    /// <summary>Stands in for a row whose foreign key refuses the delete.</summary>
+    public InMemoryBayRepository StillNamed(int id)
+    {
+        stillNamed.Add(id);
+        return this;
+    }
+
+    public Task<DeleteResult> DeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        if (stillNamed.Contains(id) && bays.ContainsKey(id))
+        {
+            return Task.FromResult(DeleteResult.StillReferenced);
+        }
+
+        return Task.FromResult(bays.Remove(id) ? DeleteResult.Deleted : DeleteResult.NotFound);
+    }
 }

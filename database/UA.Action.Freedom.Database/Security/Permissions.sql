@@ -10,6 +10,9 @@ GRANT SELECT, INSERT, UPDATE ON SCHEMA::[dbo] TO [freedom_worker];
 GO
 GRANT SELECT ON SCHEMA::[dbo] TO [administrator], [dispatcher], [loader], [purchaser], [ground_officer];
 GO
+-- Removing a receiver removes its address in the same transaction, so this one table needs it.
+GRANT DELETE ON OBJECT::[dbo].[Receiver] TO [ground_officer];
+GO
 
 -- --------------------------------------------------------------------------
 -- Delivery detail — Ground Officer only

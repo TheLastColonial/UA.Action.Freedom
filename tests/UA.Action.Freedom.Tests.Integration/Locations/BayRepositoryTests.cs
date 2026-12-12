@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using UA.Action.Freedom.Application.Abstractions;
 using UA.Action.Freedom.Application.Locations;
 using UA.Action.Freedom.Data.Locations;
 using static UA.Action.Freedom.Tests.Integration.SqlTestDatabase;
@@ -121,5 +122,34 @@ public class BayRepositoryTests
         await RemoveLocationAsync(locationId);
 
         (await repository.GetByIdAsync(bayId, cancellationToken)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_bay_that_has_held_a_box_is_refused_as_still_referenced_and_so_is_its_location()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var repository = await ConnectOrSkipAsync(cancellationToken);
+        var locations = new LocationRepository(ConnectionFactory(), Unattributed);
+        var locationId = await AddLocationAsync();
+        var bayId = await repository.AddAsync(new BayReadModel(0, locationId, "A1"), cancellationToken);
+        var personId = await AddVolunteerAsync();
+        var boxId = await ScalarAsync("INSERT INTO dbo.Box DEFAULT VALUES; SELECT CAST(SCOPE_IDENTITY() AS int);");
+        await ExecuteAsync(
+            """
+            INSERT INTO dbo.BoxBayAssignment (BoxId, BayId, AssignedByPersonId, AssignedAt, VacatedAt)
+            VALUES (@boxId, @bayId, @personId, SYSUTCDATETIME(), SYSUTCDATETIME())
+            """,
+            ("@boxId", boxId), ("@bayId", bayId), ("@personId", personId));
+
+        try
+        {
+            (await repository.DeleteAsync(bayId, cancellationToken)).Should().Be(DeleteResult.StillReferenced);
+            (await locations.DeleteAsync(locationId, cancellationToken)).Should().Be(DeleteResult.StillReferenced);
+        }
+        finally
+        {
+            await ExecuteAsync("DELETE FROM dbo.Box WHERE Id = @id", ("@id", boxId));
+            await RemoveLocationAsync(locationId);
+        }
     }
 }

@@ -1,4 +1,5 @@
 using Dapper;
+using Microsoft.Data.SqlClient;
 using UA.Action.Freedom.Application.Abstractions;
 using UA.Action.Freedom.Application.Locations;
 
@@ -100,15 +101,22 @@ public sealed class LocationRepository(IDbConnectionFactory connectionFactory, I
         return affected > 0;
     }
 
-    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken)
+    public async Task<DeleteResult> DeleteAsync(int id, CancellationToken cancellationToken)
     {
         await using var connection = connectionFactory.Create();
 
-        var affected = await connection.ExecuteAsync(new CommandDefinition(
-            "DELETE FROM dbo.Location WHERE Id = @id",
-            new { id },
-            cancellationToken: cancellationToken));
+        try
+        {
+            var affected = await connection.ExecuteAsync(new CommandDefinition(
+                "DELETE FROM dbo.Location WHERE Id = @id",
+                new { id },
+                cancellationToken: cancellationToken));
 
-        return affected > 0;
+            return affected > 0 ? DeleteResult.Deleted : DeleteResult.NotFound;
+        }
+        catch (SqlException exception) when (exception.Number == SqlErrors.ForeignKeyViolation)
+        {
+            return DeleteResult.StillReferenced;
+        }
     }
 }

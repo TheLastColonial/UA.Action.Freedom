@@ -100,7 +100,15 @@ public static class ReceiverEndpoints
             CancellationToken cancellationToken) =>
         {
             var outcome = await handler.HandleAsync(new DeleteReceiverCommand(receiverRef), cancellationToken);
-            return outcome == DeleteReceiverOutcome.NotFound ? Results.NotFound() : Results.NoContent();
+
+            return outcome switch
+            {
+                DeleteReceiverOutcome.Deleted => Results.NoContent(),
+                DeleteReceiverOutcome.NotFound => Results.NotFound(),
+                _ => Results.Problem(
+                    detail: "This receiver is still named by a box, a vehicle or a declaration, so it cannot be removed.",
+                    statusCode: StatusCodes.Status409Conflict),
+            };
         })
         // Deleting a receiver also deletes its address, which needs the Ground Officer identity.
         .RequireAuthorization(AuthenticationExtensions.ReceiversDetail);

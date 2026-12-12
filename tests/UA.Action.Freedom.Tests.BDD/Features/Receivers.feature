@@ -141,3 +141,24 @@ Scenario: Fetching an unknown receiver is a 404
     Given I am authenticated as "operator"
     When I GET "/receivers/b3f1c4d2-5a6e-4f70-8901-2c3d4e5f6a7b"
     Then the response status is 404
+
+Scenario: A receiver a box is going to cannot be removed, and keeps its address
+    Given I am authenticated as "groundofficer"
+    And a registered receiver exists
+    When I PUT "/receivers/{receiver}/detail" with body:
+        """
+        { "contactName": "Olena Kovalenko", "contactPhone": "+380501234567", "addressLine1": "12 Vulytsia Sumska", "city": "Kharkiv", "postCode": "61002" }
+        """
+    Then the response status is 204
+    Given I am authenticated as "operator"
+    When I POST "/boxes" with body:
+        """
+        { "receiverRef": "{receiver}" }
+        """
+    Then the response status is 201
+    Given I am authenticated as "groundofficer"
+    When I DELETE "/receivers/{receiver}"
+    Then the response status is 409
+    When I GET "/receivers/{receiver}/detail"
+    Then the response status is 200
+    And the response body field "addressLine1" is "12 Vulytsia Sumska"

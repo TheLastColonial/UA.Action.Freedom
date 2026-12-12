@@ -1,4 +1,5 @@
 using Dapper;
+using Microsoft.Data.SqlClient;
 using UA.Action.Freedom.Application.Abstractions;
 using UA.Action.Freedom.Application.Receivers;
 
@@ -91,18 +92,37 @@ public sealed class ReceiverDetailRepository(ISensitiveDbConnectionFactory conne
         }
     }
 
-    public async Task<bool> DeleteAsync(Guid receiverRef, CancellationToken cancellationToken)
+    public async Task<DeleteResult> DeleteReceiverAsync(Guid receiverRef, CancellationToken cancellationToken)
     {
         await using var connection = connectionFactory.Create();
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
-        // The access log is not deleted with the detail. The record of who read an address
-        // outlives the address itself — that is the point of keeping it.
-        var affected = await connection.ExecuteAsync(new CommandDefinition(
+        // The address goes first because the foreign key on it would otherwise refuse the receiver.
+        // If anything else still names the receiver, disposing the transaction puts the address back.
+        // The access log is not deleted: the record of who read an address outlives the address.
+        await connection.ExecuteAsync(new CommandDefinition(
             "DELETE FROM sensitive.ReceiverDetail WHERE ReceiverRef = @receiverRef",
             new { receiverRef },
+            transaction,
             cancellationToken: cancellationToken));
 
-        return affected > 0;
+        try
+        {
+            var affected = await connection.ExecuteAsync(new CommandDefinition(
+                "DELETE FROM dbo.Receiver WHERE ReceiverRef = @receiverRef",
+                new { receiverRef },
+                transaction,
+                cancellationToken: cancellationToken));
+
+            await transaction.CommitAsync(cancellationToken);
+
+            return affected > 0 ? DeleteResult.Deleted : DeleteResult.NotFound;
+        }
+        catch (SqlException exception) when (exception.Number == SqlErrors.ForeignKeyViolation)
+        {
+            return DeleteResult.StillReferenced;
+        }
     }
 
     public async Task<int> CountAccessesAsync(Guid receiverRef, CancellationToken cancellationToken)

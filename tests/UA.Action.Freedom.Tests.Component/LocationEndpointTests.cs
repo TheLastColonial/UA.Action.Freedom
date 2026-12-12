@@ -209,4 +209,33 @@ public class LocationEndpointTests
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         locations.Location(1).Should().BeNull();
     }
+
+    [Fact]
+    public async Task A_location_that_something_still_names_is_not_removed()
+    {
+        var locations = new InMemoryLocationRepository(AStoredLocation()).StillNamed(LocationId);
+        await using var api = FreedomApi.WithLocations(
+            locations, new InMemoryBayRepository(), roles: "Administrator");
+        using var client = api.CreateClient();
+
+        var response = await client.DeleteAsync($"/locations/{LocationId}", TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        locations.Location(LocationId).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task A_bay_that_has_held_a_box_is_not_removed()
+    {
+        var bays = new InMemoryBayRepository(AStoredBay()).StillNamed(BayId);
+        await using var api = FreedomApi.WithLocations(
+            new InMemoryLocationRepository(AStoredLocation()), bays, roles: "Administrator");
+        using var client = api.CreateClient();
+
+        var response = await client.DeleteAsync(
+            $"/locations/{LocationId}/bays/{BayId}", TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        bays.Bay(BayId).Should().NotBeNull();
+    }
 }

@@ -62,7 +62,8 @@ public sealed record DeleteLocationCommand(int Id);
 public enum DeleteLocationOutcome
 {
     Deleted,
-    NotFound
+    NotFound,
+    StillReferenced
 }
 
 public sealed class DeleteLocationHandler(ILocationRepository repository)
@@ -70,8 +71,14 @@ public sealed class DeleteLocationHandler(ILocationRepository repository)
 {
     public async Task<DeleteLocationOutcome> HandleAsync(DeleteLocationCommand command, CancellationToken cancellationToken)
     {
-        var deleted = await repository.DeleteAsync(command.Id, cancellationToken);
-        return deleted ? DeleteLocationOutcome.Deleted : DeleteLocationOutcome.NotFound;
+        var result = await repository.DeleteAsync(command.Id, cancellationToken);
+
+        return result switch
+        {
+            DeleteResult.Deleted => DeleteLocationOutcome.Deleted,
+            DeleteResult.StillReferenced => DeleteLocationOutcome.StillReferenced,
+            _ => DeleteLocationOutcome.NotFound,
+        };
     }
 }
 

@@ -370,9 +370,10 @@ Each holds if the others are removed by mistake:
 removing a receiver removes its address. That is *not* `receivers:register`: registration (`PUT /receivers/{ref}/status`) is the Administrator's
 act of authorisation, while deletion reaches into the `sensitive` schema and so is the Ground Officer's. The two policies differ on purpose.
 
-Deleting a receiver that a box (`FK_Box_Receiver`) or a vehicle (`FK_ConvoyVehicle_HandoverReceiver`) still names fails on the foreign key *after* its
-address has been removed, and answers 500 rather than 409. It predates registration for boxes, and registration adds a second way to reach it; the
-receiver's `GET /receivers/{ref}/usage` is how to see what names one first.
+The address and the receiver are deleted **in one transaction** on the Ground Officer identity, which is why `ground_officer` holds `DELETE` on
+`dbo.Receiver` and nothing else in `dbo`. A receiver that a box, vehicle or declaration still names answers 409 and keeps its address. Splitting the
+delete into two statements on two connections destroys the address when the second is refused. `GET /receivers/{ref}/usage` shows the live boxes and
+convoys that name one; voided boxes and arrived convoys also block the delete and are not listed there.
 
 ### Redaction is structural, not a rule
 
@@ -1180,14 +1181,7 @@ Questions 9–12 from the previous round are **decided and built**:
     `OTEL_TRACES_SAMPLER_ARG`) — the SDK default is 100%, so the "sampling from day one" in
     `recommendations.md` §2.4 is not yet true.
 
-17. **Deleting a receiver something still names answers 500, after its address is already gone.** `DeleteReceiverHandler`
-    removes the delivery detail through the Ground Officer identity first, then deletes `dbo.Receiver`. If a box
-    (`FK_Box_Receiver`) or a vehicle (`FK_ConvoyVehicle_HandoverReceiver`, added by plan 04) still names the receiver, that
-    second delete fails on the foreign key, nothing catches it, and the caller gets a 500 with the address already deleted
-    and the receiver still there. The box half pre-dates registration; the handover receiver adds a second way to reach it.
-    Every other delete maps a foreign-key refusal to a 409 `StillReferenced`. **Decide:** return `409` and check *before*
-    removing the address (so a refused delete leaves the address alone), or accept deleting the address while the receiver
-    stays. `GET /receivers/{ref}/usage` already says what names a receiver. Not fixed in plan 04.
+17. *(Resolved: deleting a receiver something still names answers 409 and keeps its address. See §3.)*
 
 18. **The fixed item categories exist only in the dev seed.** Plan 05 put the ten built-in categories in
     `database/seed/dev-seed.sql`, which is deliberately never run outside a local stack. A deployed database that was never

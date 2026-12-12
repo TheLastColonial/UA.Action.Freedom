@@ -84,10 +84,24 @@ internal sealed class InMemoryReceiverRepository : IReceiverRepository, IRecords
         return Task.FromResult(true);
     }
 
-    public Task<bool> DeleteAsync(Guid receiverRef, CancellationToken cancellationToken)
+    private readonly HashSet<Guid> stillNamed = [];
+
+    /// <summary>Stands in for a box, vehicle or declaration whose foreign key refuses the delete.</summary>
+    public InMemoryReceiverRepository StillNamed(Guid receiverRef)
     {
+        stillNamed.Add(receiverRef);
+        return this;
+    }
+
+    public DeleteResult Remove(Guid receiverRef)
+    {
+        if (stillNamed.Contains(receiverRef) && store.ContainsKey(receiverRef))
+        {
+            return DeleteResult.StillReferenced;
+        }
+
         changes.Forget(receiverRef);
-        return Task.FromResult(store.Remove(receiverRef));
+        return store.Remove(receiverRef) ? DeleteResult.Deleted : DeleteResult.NotFound;
     }
 
     public Task<bool> SetStatusAsync(Guid receiverRef, ReceiverStatus status, CancellationToken cancellationToken)
@@ -122,6 +136,9 @@ internal sealed class InMemoryReceiverDetailRepository : IReceiverDetailReposito
         }
     }
 
+    /// <summary>The other half of the delete, which SQL does in the same transaction.</summary>
+    public InMemoryReceiverRepository? Receivers { get; set; }
+
     /// <summary>Every resolve attempt, as (receiver, who asked, why).</summary>
     public List<(Guid Ref, Guid PersonId, string? Reason)> AccessLog { get; } = [];
 
@@ -140,8 +157,16 @@ internal sealed class InMemoryReceiverDetailRepository : IReceiverDetailReposito
         return Task.CompletedTask;
     }
 
-    public Task<bool> DeleteAsync(Guid receiverRef, CancellationToken cancellationToken) =>
-        Task.FromResult(store.Remove(receiverRef));
+    public Task<DeleteResult> DeleteReceiverAsync(Guid receiverRef, CancellationToken cancellationToken)
+    {
+        var result = Receivers?.Remove(receiverRef) ?? DeleteResult.NotFound;
+        if (result != DeleteResult.StillReferenced)
+        {
+            store.Remove(receiverRef);
+        }
+
+        return Task.FromResult(result);
+    }
 
     public Task<int> CountAccessesAsync(Guid receiverRef, CancellationToken cancellationToken) =>
         Task.FromResult(AccessLog.Count(entry => entry.Ref == receiverRef));

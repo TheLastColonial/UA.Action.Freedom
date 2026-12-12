@@ -50,28 +50,20 @@ public class LocationHandlerTests
         outcome.Should().Be(UpdateLocationOutcome.NotFound);
     }
 
-    [Fact]
-    public async Task Deleting_a_location_that_exists_reports_it_deleted()
+    [Theory]
+    [InlineData(DeleteResult.Deleted, DeleteLocationOutcome.Deleted)]
+    [InlineData(DeleteResult.NotFound, DeleteLocationOutcome.NotFound)]
+    [InlineData(DeleteResult.StillReferenced, DeleteLocationOutcome.StillReferenced)]
+    public async Task Deleting_a_location_reports_what_the_repository_found(
+        DeleteResult found, DeleteLocationOutcome expected)
     {
         var repository = Substitute.For<ILocationRepository>();
-        repository.DeleteAsync(3, Arg.Any<CancellationToken>()).Returns(true);
+        repository.DeleteAsync(3, Arg.Any<CancellationToken>()).Returns(found);
         var handler = new DeleteLocationHandler(repository);
 
         var outcome = await handler.HandleAsync(new DeleteLocationCommand(3), CancellationToken.None);
 
-        outcome.Should().Be(DeleteLocationOutcome.Deleted);
-    }
-
-    [Fact]
-    public async Task Deleting_a_location_that_does_not_exist_reports_not_found()
-    {
-        var repository = Substitute.For<ILocationRepository>();
-        repository.DeleteAsync(3, Arg.Any<CancellationToken>()).Returns(false);
-        var handler = new DeleteLocationHandler(repository);
-
-        var outcome = await handler.HandleAsync(new DeleteLocationCommand(3), CancellationToken.None);
-
-        outcome.Should().Be(DeleteLocationOutcome.NotFound);
+        outcome.Should().Be(expected);
     }
 
     [Fact]

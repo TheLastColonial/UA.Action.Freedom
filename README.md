@@ -306,6 +306,7 @@ Core resource endpoints:
 - `GET|POST /receivers` — Delivery contacts (reference/org/region/**status**). A new receiver is `Pending`; only `Registered` can be a box destination or a vehicle's handover receiver
   - `PUT /receivers/{ref}/status` — Register, suspend or expire a receiver — **Administrator only** (`receivers:register`); narrower than `receivers:write`, so the Ground Officer who records a receiver cannot grant its registration. `GET /receivers/{ref}/usage` (same policy) lists the box and live-convoy ids a change touches, never an address
   - `GET|PUT /receivers/{ref}/detail` — **GroundOfficer only**: delivery address + contact
+  - `DELETE /receivers/{ref}` — Remove a receiver and its delivery detail in one transaction (`receivers:detail`, **GroundOfficer only**). `409` while a box, vehicle or declaration still names it, and the address is kept
 - `GET|POST /boxes` — Packing containers
   - `GET|POST|DELETE /boxes/{id}/items` — Item inventory. An item names its **category** and may carry a quantity, a value in pounds with its source (`Donor` or `Estimate`), an expiry date and a commodity code of its own. `POST` answers `200` with `{ itemId, warnings }`: a not-carried or already-expired item is accepted and warned about, and a short-dated one warns. Reads carry the category name, `isNotCarried` and `shelfLife` (`Fine`, `Short`, `Expired`)
   - `POST /boxes/{id}/validate` — Lock box weight and optional dimensions. **Refused with `409 box-has-expired-items`** while an item that has already expired is in the box
@@ -340,10 +341,10 @@ Core resource endpoints:
   - `GET /donors/{id}/report` — The donor status report: what was given, its value by category and how far each item has got (`BeingPacked` or `PackedAndChecked`). **No receiver, region, route or address** — nothing about where it is going. Still readable after the donor is erased, under "Former donor", with the same totals
 - `GET|POST /donations` — One donor, one drop-off, many items (`donations:read` / `donations:write`). `PUT /donations/{id}` changes the date and notes; `DELETE` is refused `409` while items still name it. A box item names its donation with an optional `donationId` on `POST /boxes/{id}/items` (`422 donation-not-found` for one that does not exist)
 - `GET|POST /locations` — Distribution hubs (garages/warehouses); writes are **Administrator only**
-  - `PUT|DELETE /locations/{id}` — Rename or remove a location
+  - `PUT|DELETE /locations/{id}` — Rename or remove a location; removal is `409` while a box, a box outcome or a bay history still names it
   - `GET|POST /locations/{id}/bays` — Bays within a location (code unique per location, not globally)
   - `GET /locations/{id}/loaders`, `PUT|DELETE /locations/{id}/loaders/{personId}` — Who manages a location (O14, O31): a Loader sees only the locations with an open assignment. `DELETE` closes the row and keeps the history. **Administrator only** (`locations:write`)
-  - `PUT|DELETE /locations/{id}/bays/{bayId}` — Rename or remove a bay
+  - `PUT|DELETE /locations/{id}/bays/{bayId}` — Rename or remove a bay; removal is `409` once a box has been placed in it, because that history is kept
 - `PUT|GET|DELETE /boxes/{id}/bay` — Place, read or vacate a box's bay assignment (`PUT`/`DELETE` are **Loader only** — `boxes:allocate-bay`, narrower than `boxes:write`; `GET` is `boxes:read`)
   - `GET /boxes/{id}/bay/history` — Every bay the box has occupied, most recent first (`boxes:read`)
 

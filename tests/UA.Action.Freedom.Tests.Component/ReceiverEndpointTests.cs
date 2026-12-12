@@ -313,4 +313,33 @@ public class ReceiverEndpointTests
         receivers.Contains(Ref).Should().BeTrue();
         detail.Contains(Ref).Should().BeTrue();
     }
+
+    [Fact]
+    public async Task A_receiver_that_something_still_names_is_not_removed_and_keeps_its_address()
+    {
+        var receivers = new InMemoryReceiverRepository(AReceiver()).StillNamed(Ref);
+        var detail = new InMemoryReceiverDetailRepository(ADetail());
+        var api = FreedomApi.WithReceivers(receivers, detail, roles: "GroundOfficer");
+        await using var _ = api;
+        using var client = api.CreateClient();
+
+        var response = await client.DeleteAsync($"/receivers/{Ref}", TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        receivers.Contains(Ref).Should().BeTrue();
+        detail.Contains(Ref).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Removing_an_unknown_receiver_is_a_404()
+    {
+        var api = FreedomApi.WithReceivers(
+            new InMemoryReceiverRepository(), new InMemoryReceiverDetailRepository(), roles: "GroundOfficer");
+        await using var _ = api;
+        using var client = api.CreateClient();
+
+        var response = await client.DeleteAsync($"/receivers/{Ref}", TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
 }

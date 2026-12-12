@@ -73,3 +73,25 @@ Scenario: Adding a bay to an unknown location is a 404
         { "code": "A1" }
         """
     Then the response status is 404
+
+Scenario: A location holding a box cannot be removed
+    Given I am authenticated as "admin"
+    And a location exists
+    When I POST "/boxes" at the remembered location
+    Then the response status is 201
+    When I DELETE "/locations/{id}" on the remembered location
+    Then the response status is 409
+
+Scenario: A bay that has held a box cannot be removed
+    Given I am authenticated as "admin"
+    And a location exists
+    And a bay exists at the location
+    When I POST "/boxes" at the remembered location
+    Then the response status is 201
+    Given I remember the box
+    Given I am authenticated as "operator"
+    When I PUT "/boxes/{id}/bay" on the remembered box with the remembered bay
+    Then the response status is 204
+    Given I am authenticated as "admin"
+    When I remove the remembered bay
+    Then the response status is 409

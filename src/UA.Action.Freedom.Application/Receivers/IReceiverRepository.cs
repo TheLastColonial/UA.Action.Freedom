@@ -1,3 +1,4 @@
+using UA.Action.Freedom.Application.Abstractions;
 using UA.Action.Freedom.Domain;
 
 namespace UA.Action.Freedom.Application.Receivers;
@@ -17,8 +18,6 @@ public interface IReceiverRepository
     Task AddAsync(ReceiverReadModel receiver, CancellationToken cancellationToken);
 
     Task<bool> UpdateAsync(ReceiverReadModel receiver, CancellationToken cancellationToken);
-
-    Task<bool> DeleteAsync(Guid receiverRef, CancellationToken cancellationToken);
 
     /// <summary>
     /// Records the registration status. Returns false when there is no such receiver. Nothing else
@@ -66,7 +65,12 @@ public interface IReceiverDetailRepository
 
     Task UpsertAsync(ReceiverDetailReadModel detail, CancellationToken cancellationToken);
 
-    Task<bool> DeleteAsync(Guid receiverRef, CancellationToken cancellationToken);
+    /// <summary>
+    /// Removes a receiver and its delivery detail together, or neither: a receiver that something
+    /// still names keeps its address. Lives on this port because only the Ground Officer identity
+    /// can reach both halves in one transaction. The access log is kept.
+    /// </summary>
+    Task<DeleteResult> DeleteReceiverAsync(Guid receiverRef, CancellationToken cancellationToken);
 
     /// <summary>How many times this receiver's address has been resolved. For the audit view.</summary>
     Task<int> CountAccessesAsync(Guid receiverRef, CancellationToken cancellationToken);

@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using UA.Action.Freedom.Application.Abstractions;
 using NSubstitute;
 using UA.Action.Freedom.Application.Locations;
 
@@ -98,16 +99,19 @@ public class BayHandlerTests
         outcome.Should().Be(UpdateBayOutcome.NotFound);
     }
 
-    [Fact]
-    public async Task Deleting_a_bay_that_exists_reports_it_deleted()
+    [Theory]
+    [InlineData(DeleteResult.Deleted, DeleteBayOutcome.Deleted)]
+    [InlineData(DeleteResult.NotFound, DeleteBayOutcome.NotFound)]
+    [InlineData(DeleteResult.StillReferenced, DeleteBayOutcome.StillReferenced)]
+    public async Task Deleting_a_bay_reports_what_the_repository_found(DeleteResult found, DeleteBayOutcome expected)
     {
         var bays = Substitute.For<IBayRepository>();
-        bays.DeleteAsync(9, Arg.Any<CancellationToken>()).Returns(true);
+        bays.DeleteAsync(9, Arg.Any<CancellationToken>()).Returns(found);
         var handler = new DeleteBayHandler(bays);
 
         var outcome = await handler.HandleAsync(new DeleteBayCommand(9), CancellationToken.None);
 
-        outcome.Should().Be(DeleteBayOutcome.Deleted);
+        outcome.Should().Be(expected);
     }
 
     [Fact]
