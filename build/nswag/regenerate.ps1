@@ -95,9 +95,15 @@ try {
         $spec = $preSpec
     }
 
+    Remove-Item -Path $monolith -ErrorAction SilentlyContinue
+
     Write-Host '==> nswag run' -ForegroundColor Cyan
     dotnet nswag run "$PSScriptRoot/$Api.nswag" `
         "/variables:SpecPath=$spec,JsonLibrary=$JsonLibrary,OutFile=$monolith"
+
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $monolith)) {
+        throw "NSwag did not produce $monolith; Generated/ is left untouched."
+    }
 
     Write-Host '==> splitting into one file per type' -ForegroundColor Cyan
     dotnet run "$PSScriptRoot/Split.cs" -- $monolith $outDir

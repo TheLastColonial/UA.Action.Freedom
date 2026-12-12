@@ -189,9 +189,9 @@ Remaining generator quirk, also documented in
 
 | Tool | Version | Where |
 | --- | --- | --- |
-| `NSwag.ConsoleCore` | `14.7.1` | `.config/dotnet-tools.json` |
-| `Microsoft.CodeAnalysis.CSharp` (splitter) | `4.14.0` | `#:package` in `Split.cs` |
-| `YamlDotNet` (preprocessor) | `16.2.1` | `#:package` in `PreprocessSpec.cs` |
+| `NSwag.ConsoleCore` | `14.8.0` | `.config/dotnet-tools.json` |
+| `Microsoft.CodeAnalysis.CSharp` (splitter) | `5.12.0` | `#:package` in `Split.cs` |
+| `YamlDotNet` (preprocessor) | `18.1.1` | `#:package` in `PreprocessSpec.cs` |
 
 Both `Split.cs` and `PreprocessSpec.cs` are file-based `dotnet run` apps, and the SDK
 generates a virtual project for each on the fly. That virtual project lives under this repo
@@ -201,7 +201,7 @@ package management validation (`NU1008`) for a `#:package` version pin with no m
 right after their `#:package` line to opt the virtual project out — they're standalone
 scripts, not part of the CPM-managed solution.
 
-NSwag 14.7.1 ships a native `net10.0` build, so it runs directly on the .NET 10 SDK. The
-manifest also sets `rollForward: true` as a safety net. If a future NSwag rejects
-`"runtime": "Net100"` in the `.nswag` files, fall back to `"Net90"` — the output is
-equivalent for these specs.
+The `.nswag` files declare `"runtime": "Default"`, so NSwag runs on whichever supported .NET
+runtime it starts under. Pinning one (`"Net100"`) made 14.8.0 refuse to run on a machine that
+also has .NET 11. `regenerate.ps1` deletes the previous monolith and stops if NSwag produces no
+new one, so a failed run cannot silently re-split stale output.

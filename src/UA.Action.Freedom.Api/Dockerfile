@@ -9,7 +9,7 @@
 # reuses the npm install layer, and a C#-only change never re-runs npm at all. Typecheck,
 # lint and tests are CI's job (the frontend job in build-and-test.yml) — the image only
 # needs the production bundle.
-FROM node:24-bookworm-slim AS frontend
+FROM node:26-bookworm-slim AS frontend
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci

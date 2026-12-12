@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.Build.Sql/2.3.0">
+<Project Sdk="Microsoft.Build.Sql/2.4.0">
   <!--
     The Freedom database, declared as the state it should be in — not the steps that got it
     there. SqlPackage compares this model with whatever database it is pointed at and works out

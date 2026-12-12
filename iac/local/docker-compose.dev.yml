@@ -74,7 +74,7 @@ services:
   # The operator SPA on the Vite dev server (HMR). The baked image serves the built bundle
   # under /app; in this mode the API image is the SDK, which has no bundle, so use this.
   web:
-    image: node:24-bookworm-slim
+    image: node:26-bookworm-slim
     container_name: ${FREEDOM_PREFIX:-freedom}-web
     restart: unless-stopped
     working_dir: /src/web

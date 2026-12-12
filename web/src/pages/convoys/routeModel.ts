@@ -110,7 +110,7 @@ export const routeStopSchema = z
   })
   .refine((stop) => stop.kind !== 'Border' || stop.authority !== '', {
     path: ['authority'],
-    message: 'A border point needs the authority it is a crossing for',
+    error: 'A border point needs the authority it is a crossing for',
   });
 
 export const routeFormSchema = z.object({

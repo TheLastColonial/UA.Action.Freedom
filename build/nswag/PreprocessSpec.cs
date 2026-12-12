@@ -1,4 +1,4 @@
-#:package YamlDotNet@16.2.1
+#:package YamlDotNet@18.1.1
 #:property ManagePackageVersionsCentrally=false
 //
 // Preprocesses a published HMRC OpenAPI document before NSwag runs.

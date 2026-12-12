@@ -38,7 +38,7 @@ const ensFormSchema = z.object({
     .trim()
     .toUpperCase()
     .refine((value) => MRN_SHAPE.test(value), {
-      message:
+      error:
         "An ICS2 MRN is eighteen characters: two digits of year, the country's ISO code, then " +
         'thirteen characters of reference and a check character. For example 25FR17551780961AT5.',
     }),

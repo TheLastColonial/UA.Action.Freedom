@@ -25,6 +25,7 @@
     "noPropertyAccessFromIndexSignature": true,
     "forceConsistentCasingInFileNames": true,
     "allowUnusedLabels": false,
+    "types": ["node"],
     "skipLibCheck": true
   },
   "include": ["src", "e2e"]

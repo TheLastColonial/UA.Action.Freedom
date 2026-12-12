@@ -1,5 +1,5 @@
 {
-  "runtime": "Net100",
+  "runtime": "Default",
   "defaultVariables": "SpecPath=generated/push-pull-notifications.preprocessed.json,JsonLibrary=SystemTextJson,OutFile=generated/PushPullNotificationsClient.cs",
   "documentGenerator": {
     "fromDocument": {

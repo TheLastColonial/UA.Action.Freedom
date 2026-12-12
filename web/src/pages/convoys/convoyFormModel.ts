@@ -36,6 +36,6 @@ export const convoyFormSchema = z
     expectedEnd: localDateTime('Enter an expected end date and time'),
   })
   .refine((values) => Date.parse(values.expectedEnd) > Date.parse(values.start), {
-    message: "'Expected end' must be after 'Start'.",
+    error: "'Expected end' must be after 'Start'.",
     path: ['expectedEnd'],
   });

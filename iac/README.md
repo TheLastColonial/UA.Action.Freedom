@@ -304,7 +304,7 @@ overwrites them from the file. To iterate in the UI, make the changes there, the
 if a dashboard is malformed, reuses a uid or names an unknown datasource. See
 `local/grafana/README.md` for the metric catalogue.
 
-The image is pinned (`grafana/otel-lgtm:0.32.0`): the datasource uids and how metric names are
+The image is pinned (`grafana/otel-lgtm:0.43.0`): the datasource uids and how metric names are
 mapped into Prometheus have moved between releases, and every dashboard depends on both.
 
 ### Several stacks at once
