@@ -333,6 +333,17 @@ which is most of the time.
 
 ## Known issues
 
+### `tofu apply` fails with `409 Conflict` creating `keycloak_realm.freedom`
+
+The Keycloak realm already exists, but OpenTofu has no record of it. Keycloak keeps its realm in the `keycloak-data` docker volume, which survives `docker compose down` (and a fresh clone or a deleted `terraform.tfstate`), while the OpenTofu state is a gitignored local file. Volume present and state absent means `tofu apply` tries to create what is already there, and Keycloak answers `409` ("Conflict detected"; its log shows a duplicate `REALM` primary key `freedom`). Make the two agree by wiping both:
+
+```bash
+cd iac/local && docker compose down -v && docker compose up -d --wait
+cd ../tofu   && rm -rf terraform.tfstate* && tofu apply
+```
+
+In a parallel-agent worktree use `agent.ps1 down -Volumes`, which clears the state for you. This destroys local data (database, blobs, realm), and the seed logins get new `sub`s (see below).
+
 ### Keycloak subjects change whenever the realm is recreated
 
 A login is linked to a volunteer by its token `sub`, and Keycloak generates a new `sub` for each seed user every time the realm is imported (`docker compose down -v` then `tofu apply`). The links are lost with the database, and a surviving database would hold stale subjects, so the seed logins must be linked again. The BDD suite (`LoginLinkHooks`) and the Playwright setup (`e2e/linkLogins.ts`) do it on every run; by hand, see `docs/local-authentication.md` § Linking a login to a volunteer. Until then a seed login can read but cannot write anything — every write is recorded against the person who made it, so it gets `403 login-not-linked` (creating a volunteer and linking a login are the two exceptions).
