@@ -89,6 +89,6 @@ export const personFormSchema = z
     committed: z.boolean(),
   })
   .refine((values) => !values.committed || values.isDriver, {
-    message: "'Committed' can only be set for a volunteer who drives.",
+    error: "'Committed' can only be set for a volunteer who drives.",
     path: ['committed'],
   });

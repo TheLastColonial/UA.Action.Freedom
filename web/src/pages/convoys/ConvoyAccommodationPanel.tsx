@@ -41,12 +41,12 @@ const bookingFormSchema = z
       values.checkIn === '' || values.checkOut === '' || values.checkOut >= values.checkIn,
     {
       path: ['checkOut'],
-      message: 'Check out cannot be before check in',
+      error: 'Check out cannot be before check in',
     },
   )
   .refine((values) => Object.values(values.guests).some(Boolean), {
     path: ['guests'],
-    message: 'Choose at least one crew member',
+    error: 'Choose at least one crew member',
   });
 type BookingFormValues = z.infer<typeof bookingFormSchema>;
 

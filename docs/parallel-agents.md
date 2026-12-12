@@ -102,7 +102,7 @@ default:
 
 ## Dev container (experimental)
 
-`.devcontainer/` is a portable toolchain: .NET 10 SDK, Node 24, PowerShell, git and the docker
+`.devcontainer/` is a portable toolchain: .NET 10 SDK, Node 26, PowerShell, git and the docker
 CLI (docker-outside-of-docker). `new` generates `.devcontainer/agent/devcontainer.json` for the
 worktree, which mounts the worktree and the main repo's `.git` (a worktree's `.git` file points at
 an absolute host path that does not exist in the container, so `GIT_DIR`/`GIT_COMMON_DIR` are set

@@ -7,7 +7,7 @@ import { resetApiClient } from '../api/client';
 import { worker } from './msw/worker';
 
 beforeAll(async () => {
-  await worker.start({ onUnhandledRequest: 'bypass', quiet: true });
+  await worker.start({ onUnhandledFrame: 'bypass', quiet: true });
 });
 
 // Every test starts from an unconfigured API client; renderWithProviders configures it.
@@ -21,6 +21,6 @@ afterEach(async () => {
   resetApiClient();
 });
 
-afterAll(() => {
-  worker.stop();
+afterAll(async () => {
+  await worker.stop();
 });

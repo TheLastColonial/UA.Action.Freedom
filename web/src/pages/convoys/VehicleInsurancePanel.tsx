@@ -21,7 +21,7 @@ const insuranceFormSchema = z
       .refine((value) => value.trim() === '' || Number(value) >= 0, 'Cost cannot be negative'),
   })
   .refine((values) => values.coverEnd >= values.coverStart, {
-    message: 'Cover cannot end before it starts',
+    error: 'Cover cannot end before it starts',
     path: ['coverEnd'],
   });
 
