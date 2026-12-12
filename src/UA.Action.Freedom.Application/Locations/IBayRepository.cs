@@ -1,3 +1,4 @@
+using UA.Action.Freedom.Application.Abstractions;
 namespace UA.Action.Freedom.Application.Locations;
 
 /// <summary>
@@ -22,5 +23,5 @@ public interface IBayRepository
 
     Task<bool> UpdateAsync(BayReadModel bay, CancellationToken cancellationToken);
 
-    Task<bool> DeleteAsync(int id, CancellationToken cancellationToken);
+    Task<DeleteResult> DeleteAsync(int id, CancellationToken cancellationToken);
 }

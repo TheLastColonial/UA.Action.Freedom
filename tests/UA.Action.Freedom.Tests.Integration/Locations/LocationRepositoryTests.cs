@@ -80,9 +80,9 @@ public class LocationRepositoryTests
         var id = await repository.AddAsync(ANewLocation(), cancellationToken);
 
         (await repository.ExistsAsync(id, cancellationToken)).Should().BeTrue();
-        (await repository.DeleteAsync(id, cancellationToken)).Should().BeTrue();
+        (await repository.DeleteAsync(id, cancellationToken)).Should().Be(DeleteResult.Deleted);
         (await repository.ExistsAsync(id, cancellationToken)).Should().BeFalse();
-        (await repository.DeleteAsync(id, cancellationToken)).Should().BeFalse();
+        (await repository.DeleteAsync(id, cancellationToken)).Should().Be(DeleteResult.NotFound);
     }
 
     [Fact]
@@ -100,6 +100,26 @@ public class LocationRepositoryTests
         }
         finally
         {
+            await RemoveAsync(id);
+        }
+    }
+
+    [Fact]
+    public async Task A_location_holding_a_box_is_refused_as_still_referenced()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var repository = await ConnectOrSkipAsync(cancellationToken);
+        var id = await repository.AddAsync(ANewLocation(), cancellationToken);
+        await ExecuteAsync("INSERT INTO dbo.Box (LocationId) VALUES (@id)", ("@id", id));
+
+        try
+        {
+            (await repository.DeleteAsync(id, cancellationToken)).Should().Be(DeleteResult.StillReferenced);
+            (await repository.ExistsAsync(id, cancellationToken)).Should().BeTrue();
+        }
+        finally
+        {
+            await ExecuteAsync("DELETE FROM dbo.Box WHERE LocationId = @id", ("@id", id));
             await RemoveAsync(id);
         }
     }

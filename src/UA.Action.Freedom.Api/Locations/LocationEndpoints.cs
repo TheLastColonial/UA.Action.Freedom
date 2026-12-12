@@ -70,7 +70,15 @@ public static class LocationEndpoints
             CancellationToken cancellationToken) =>
         {
             var outcome = await handler.HandleAsync(new DeleteLocationCommand(id), cancellationToken);
-            return outcome == DeleteLocationOutcome.NotFound ? Results.NotFound() : Results.NoContent();
+
+            return outcome switch
+            {
+                DeleteLocationOutcome.Deleted => Results.NoContent(),
+                DeleteLocationOutcome.NotFound => Results.NotFound(),
+                _ => Results.Problem(
+                    detail: "This location is still in use by a box or its history, so it cannot be removed.",
+                    statusCode: StatusCodes.Status409Conflict),
+            };
         })
         .RequireAuthorization(AuthenticationExtensions.LocationsWrite);
 
@@ -133,7 +141,15 @@ public static class LocationEndpoints
             CancellationToken cancellationToken) =>
         {
             var outcome = await handler.HandleAsync(new DeleteBayCommand(bayId), cancellationToken);
-            return outcome == DeleteBayOutcome.NotFound ? Results.NotFound() : Results.NoContent();
+
+            return outcome switch
+            {
+                DeleteBayOutcome.Deleted => Results.NoContent(),
+                DeleteBayOutcome.NotFound => Results.NotFound(),
+                _ => Results.Problem(
+                    detail: "This bay has held a box, and that history is kept, so it cannot be removed.",
+                    statusCode: StatusCodes.Status409Conflict),
+            };
         })
         .RequireAuthorization(AuthenticationExtensions.LocationsWrite);
 

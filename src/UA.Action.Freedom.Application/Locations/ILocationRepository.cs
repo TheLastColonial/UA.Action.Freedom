@@ -18,5 +18,5 @@ public interface ILocationRepository
 
     Task<bool> UpdateAsync(LocationReadModel location, CancellationToken cancellationToken);
 
-    Task<bool> DeleteAsync(int id, CancellationToken cancellationToken);
+    Task<DeleteResult> DeleteAsync(int id, CancellationToken cancellationToken);
 }

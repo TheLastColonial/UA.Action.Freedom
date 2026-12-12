@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using UA.Action.Freedom.Application.Abstractions;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using UA.Action.Freedom.Application.Receivers;
@@ -228,7 +229,7 @@ public class ReceiverSegregationTests
             await detail.UpsertAsync(ADetail(receiverRef), cancellationToken);
             await detail.ResolveAsync(receiverRef, GroundOfficerId, null, cancellationToken);
 
-            (await detail.DeleteAsync(receiverRef, cancellationToken)).Should().BeTrue();
+            (await detail.DeleteReceiverAsync(receiverRef, cancellationToken)).Should().Be(DeleteResult.Deleted);
 
             (await detail.ResolveAsync(receiverRef, GroundOfficerId, null, cancellationToken)).Should().BeNull();
             (await detail.CountAccessesAsync(receiverRef, cancellationToken)).Should().Be(2);
@@ -262,6 +263,36 @@ public class ReceiverSegregationTests
         }
         finally
         {
+            await RemoveAsync(receiverRef);
+        }
+    }
+
+    [Fact]
+    public async Task A_receiver_a_box_is_going_to_is_not_removed_and_keeps_its_address()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await SkipUnlessReachableAsync(cancellationToken);
+        var receiverRef = Guid.NewGuid();
+        var receivers = AppRepository();
+        var detail = GroundOfficerRepository();
+
+        try
+        {
+            await receivers.AddAsync(AReceiver(receiverRef), cancellationToken);
+            await detail.UpsertAsync(ADetail(receiverRef), cancellationToken);
+            await SqlTestDatabase.ExecuteAsync(
+                "INSERT INTO dbo.Box (ReceiverRef) VALUES (@ref)", ("@ref", receiverRef));
+
+            var result = await detail.DeleteReceiverAsync(receiverRef, cancellationToken);
+
+            result.Should().Be(DeleteResult.StillReferenced);
+            (await receivers.ExistsAsync(receiverRef, cancellationToken)).Should().BeTrue();
+            var kept = await detail.ResolveAsync(receiverRef, GroundOfficerId, null, cancellationToken);
+            kept.Should().NotBeNull();
+        }
+        finally
+        {
+            await SqlTestDatabase.ExecuteAsync("DELETE FROM dbo.Box WHERE ReceiverRef = @ref", ("@ref", receiverRef));
             await RemoveAsync(receiverRef);
         }
     }

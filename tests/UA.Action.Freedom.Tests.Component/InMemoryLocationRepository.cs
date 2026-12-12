@@ -66,9 +66,23 @@ internal sealed class InMemoryLocationRepository : ILocationRepository, IRecords
         return Task.FromResult(true);
     }
 
-    public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken)
+    private readonly HashSet<int> stillNamed = [];
+
+    /// <summary>Stands in for a row whose foreign key refuses the delete.</summary>
+    public InMemoryLocationRepository StillNamed(int id)
     {
+        stillNamed.Add(id);
+        return this;
+    }
+
+    public Task<DeleteResult> DeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        if (stillNamed.Contains(id) && locations.ContainsKey(id))
+        {
+            return Task.FromResult(DeleteResult.StillReferenced);
+        }
+
         changes.Forget(id);
-        return Task.FromResult(locations.Remove(id));
+        return Task.FromResult(locations.Remove(id) ? DeleteResult.Deleted : DeleteResult.NotFound);
     }
 }

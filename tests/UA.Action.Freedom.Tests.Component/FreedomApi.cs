@@ -194,6 +194,11 @@ internal static class FreedomApi
         params string[] roles) =>
         WithFakes(authenticated, roles, services =>
         {
+            if (detail is InMemoryReceiverDetailRepository fakeDetail)
+            {
+                fakeDetail.Receivers ??= receivers as InMemoryReceiverRepository;
+            }
+
             services.Replace(receivers);
             services.Replace(detail);
             services.Replace(people);

@@ -97,27 +97,24 @@ public sealed record DeleteReceiverCommand(Guid Ref);
 public enum DeleteReceiverOutcome
 {
     Deleted,
-    NotFound
+    NotFound,
+    StillReferenced
 }
 
-public sealed class DeleteReceiverHandler(
-    IReceiverRepository repository,
-    IReceiverDetailRepository detail)
+public sealed class DeleteReceiverHandler(IReceiverDetailRepository detail)
     : ICommandHandler<DeleteReceiverCommand, DeleteReceiverOutcome>
 {
     public async Task<DeleteReceiverOutcome> HandleAsync(
         DeleteReceiverCommand command, CancellationToken cancellationToken)
     {
-        // Detail first, and through the Ground Officer identity, because the application's own
-        // identity cannot touch the sensitive schema — a plain DELETE on dbo.Receiver would be
-        // refused by the foreign key and leave the address behind. Removing the reference while
-        // keeping the address is the worst of both worlds: data still held, nothing pointing at
-        // it to say whose it is (§4.4.5).
-        await detail.DeleteAsync(command.Ref, cancellationToken);
+        var result = await detail.DeleteReceiverAsync(command.Ref, cancellationToken);
 
-        var deleted = await repository.DeleteAsync(command.Ref, cancellationToken);
-
-        return deleted ? DeleteReceiverOutcome.Deleted : DeleteReceiverOutcome.NotFound;
+        return result switch
+        {
+            DeleteResult.Deleted => DeleteReceiverOutcome.Deleted,
+            DeleteResult.StillReferenced => DeleteReceiverOutcome.StillReferenced,
+            _ => DeleteReceiverOutcome.NotFound,
+        };
     }
 }
 

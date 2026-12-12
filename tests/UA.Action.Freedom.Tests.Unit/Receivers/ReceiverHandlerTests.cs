@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using UA.Action.Freedom.Application.Abstractions;
 using NSubstitute;
 using UA.Action.Freedom.Application.Receivers;
 
@@ -111,33 +112,21 @@ public class ReceiverHandlerTests
             Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task Removing_a_receiver_removes_its_delivery_address_too()
+    [Theory]
+    [InlineData(DeleteResult.Deleted, DeleteReceiverOutcome.Deleted)]
+    [InlineData(DeleteResult.NotFound, DeleteReceiverOutcome.NotFound)]
+    [InlineData(DeleteResult.StillReferenced, DeleteReceiverOutcome.StillReferenced)]
+    public async Task Removing_a_receiver_removes_it_and_its_address_as_one_act(
+        DeleteResult found, DeleteReceiverOutcome expected)
     {
-        // Deleting the reference while keeping the address is the worst outcome available:
-        // the data is still held, and nothing points at it to say whose it is (§4.4.5).
-        var receivers = Substitute.For<IReceiverRepository>();
-        receivers.DeleteAsync(Ref, Arg.Any<CancellationToken>()).Returns(true);
+        // Two separate deletes would let a refused one leave the receiver without its address.
         var detail = Substitute.For<IReceiverDetailRepository>();
-        var handler = new DeleteReceiverHandler(receivers, detail);
+        detail.DeleteReceiverAsync(Ref, Arg.Any<CancellationToken>()).Returns(found);
+        var handler = new DeleteReceiverHandler(detail);
 
         var outcome = await handler.HandleAsync(new DeleteReceiverCommand(Ref), CancellationToken.None);
 
-        outcome.Should().Be(DeleteReceiverOutcome.Deleted);
-        await detail.Received(1).DeleteAsync(Ref, Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Removing_an_unknown_receiver_reports_not_found()
-    {
-        var receivers = Substitute.For<IReceiverRepository>();
-        receivers.DeleteAsync(Ref, Arg.Any<CancellationToken>()).Returns(false);
-        var detail = Substitute.For<IReceiverDetailRepository>();
-        var handler = new DeleteReceiverHandler(receivers, detail);
-
-        var outcome = await handler.HandleAsync(new DeleteReceiverCommand(Ref), CancellationToken.None);
-
-        outcome.Should().Be(DeleteReceiverOutcome.NotFound);
+        outcome.Should().Be(expected);
     }
 
     [Fact]

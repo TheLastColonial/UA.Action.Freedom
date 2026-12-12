@@ -52,6 +52,18 @@ public sealed class LocationsSteps(FreedomApiClient api, ScenarioState state)
     public Task WhenIGetOnTheRememberedLocation(string template) =>
         api.SendAsync(HttpMethod.Get, state.Recall(LocationKey, template), state.CurrentToken, null);
 
+    [When("I DELETE \"(.*)\" on the remembered location")]
+    public Task WhenIDeleteOnTheRememberedLocation(string template) =>
+        api.SendAsync(HttpMethod.Delete, state.Recall(LocationKey, template), state.CurrentToken, null);
+
+    [When("I remove the remembered bay")]
+    public Task WhenIRemoveTheRememberedBay() =>
+        api.SendAsync(
+            HttpMethod.Delete,
+            $"/locations/{state.Pinned(LocationKey)}/bays/{state.Pinned(BayKey)}",
+            state.CurrentToken,
+            null);
+
     [When("I POST \"(.*)\" on the remembered location with body:")]
     public Task WhenIPostOnTheRememberedLocationWithBody(string template, string body) =>
         api.SendAsync(HttpMethod.Post, state.Recall(LocationKey, template), state.CurrentToken, body);
